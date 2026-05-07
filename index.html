@@ -1,0 +1,402 @@
+<!DOCTYPE html>
+<html lang="fi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="application-name" content="Ajokirja">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Ajokirja">
+<meta name="theme-color" content="#1D9E75">
+<link rel="manifest" href="/ajokirja/manifest.json">
+<title>Ajokirja</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+:root{
+  --bg:#fff;--bg2:#f5f4f0;--bg3:#e4e4e0;
+  --text:#1a1a1a;--text2:#666;--text3:#aaa;
+  --border:#e0e0e0;--border2:#c0c0c0;
+  --grn:#1D9E75;--grn-bg:#E1F5EE;--grn-text:#085041;
+  --r:12px;--rs:8px;
+  --safe-bot:env(safe-area-inset-bottom,0px);
+}
+@media(prefers-color-scheme:dark){:root{
+  --bg:#1c1c1e;--bg2:#2c2c2e;--bg3:#3a3a3c;
+  --text:#f2f2f7;--text2:#aeaeb2;--text3:#636366;
+  --border:#3a3a3c;--border2:#545456;
+  --grn-bg:#1a3028;--grn-text:#5DCAA5;
+}}
+html,body{height:100%;background:var(--bg2);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,'Roboto',sans-serif;overflow:hidden}
+body{max-width:480px;margin:0 auto;display:flex;flex-direction:column}
+.nav{display:grid;grid-template-columns:1fr 1fr;background:var(--bg);border-top:0.5px solid var(--border);flex-shrink:0;padding-bottom:var(--safe-bot)}
+.nav-btn{padding:10px 4px 6px;border:none;background:transparent;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:3px;color:var(--text3);font-size:10px;font-weight:500}
+.nav-btn svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.nav-btn.active{color:var(--grn)}
+.page{display:none;flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;background:var(--bg2)}
+.page.active{display:block}
+.page-content{padding:12px 14px calc(24px + var(--safe-bot))}
+.page-header{padding:16px 0 12px}
+.page-header h2{font-size:20px;font-weight:700;letter-spacing:-.3px}
+.page-header p{font-size:12px;color:var(--text2);margin-top:2px}
+.card{background:var(--bg);border-radius:var(--r);padding:14px 16px;margin-bottom:10px}
+.card-title{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.07em;color:var(--text2);margin-bottom:10px}
+.stat-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px}
+.stat{background:var(--bg2);border-radius:var(--rs);padding:10px 12px}
+.stat-lbl{font-size:11px;color:var(--text2);margin-bottom:2px}
+.stat-val{font-size:20px;font-weight:700;color:var(--grn)}
+.stat-sub{font-size:11px;color:var(--text3);margin-top:1px}
+.field{margin-bottom:10px}
+.field label{display:block;font-size:12px;font-weight:600;color:var(--text2);margin-bottom:5px;text-transform:uppercase;letter-spacing:.04em}
+.field input,.field textarea{width:100%;padding:10px 12px;background:var(--bg2);border:0.5px solid var(--border);border-radius:var(--rs);font-size:15px;color:var(--text);outline:none;font-family:inherit}
+.field input:focus,.field textarea:focus{border-color:var(--grn)}
+.field textarea{resize:none;height:52px;line-height:1.4}
+.route-grid{display:flex;flex-wrap:wrap;gap:5px;margin-bottom:4px}
+.route-btn{padding:5px 9px;border:1.5px solid var(--border2);border-radius:20px;font-size:12px;font-weight:600;cursor:pointer;background:transparent;color:var(--text2);white-space:nowrap}
+.route-btn:active{background:var(--bg3)}
+.route-btn.sel{border-color:var(--grn);background:var(--grn-bg);color:var(--grn-text)}
+.route-legend{font-size:11px;color:var(--text3);line-height:1.6;margin-top:6px;padding:8px 10px;background:var(--bg2);border-radius:var(--rs)}
+.route-legend strong{color:var(--text2)}
+.km-row{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px}
+.km-row .field{margin-bottom:0}
+.km-result{display:flex;align-items:center;justify-content:space-between;padding:10px 14px;background:var(--grn-bg);border-radius:var(--rs);margin-bottom:12px}
+.km-result-lbl{font-size:13px;color:var(--grn-text);font-weight:600}
+.km-result-val{font-size:22px;font-weight:700;color:var(--grn)}
+.btn{width:100%;padding:14px;font-size:15px;font-weight:700;cursor:pointer;border-radius:var(--rs);border:none;background:var(--grn);color:#fff;margin-bottom:6px}
+.btn:active{opacity:.85}
+.btn-outline{width:100%;padding:11px;font-size:14px;font-weight:600;cursor:pointer;border-radius:var(--rs);border:1.5px solid var(--border2);background:transparent;color:var(--text2)}
+.btn-outline:active{background:var(--bg3)}
+.month-block{margin-bottom:10px}
+.month-header{display:flex;align-items:center;justify-content:space-between;padding:6px 4px 8px}
+.month-name{font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--text2)}
+.month-km{font-size:13px;font-weight:700;color:var(--grn)}
+.entries{border-radius:var(--r);overflow:hidden;background:var(--bg)}
+.entry{display:flex;align-items:flex-start;gap:10px;padding:11px 14px;border-bottom:0.5px solid var(--border)}
+.entry:last-child{border-bottom:none}
+.entry-left{flex:1;min-width:0}
+.entry-date{font-size:12px;color:var(--text2);margin-bottom:2px}
+.entry-route{font-size:14px;font-weight:600;line-height:1.3}
+.entry-desc{font-size:12px;color:var(--text2);margin-top:2px;font-style:italic}
+.entry-km{font-size:15px;font-weight:700;color:var(--grn);white-space:nowrap;margin-top:2px}
+.del{background:none;border:none;cursor:pointer;color:var(--text3);font-size:17px;padding:2px 4px;flex-shrink:0}
+.export-sel{width:100%;padding:9px 10px;background:var(--bg2);border:0.5px solid var(--border);border-radius:var(--rs);font-size:14px;color:var(--text);outline:none;margin-bottom:8px}
+.share-btn{width:100%;padding:12px 16px;border:none;border-radius:var(--rs);font-size:14px;font-weight:600;cursor:pointer;text-align:left;margin-bottom:7px}
+.share-btn:last-child{margin-bottom:0}
+.share-btn:active{opacity:.85}
+.xlsx-btn{background:var(--grn);color:#fff}
+.wa-btn{background:#25D366;color:#fff}
+.teams-btn{background:#5059C9;color:#fff}
+.empty{text-align:center;padding:28px;font-size:14px;color:var(--text3)}
+.toast{position:fixed;bottom:calc(72px + var(--safe-bot));left:50%;transform:translateX(-50%) translateY(10px);background:#111;color:#fff;font-size:13px;padding:9px 18px;border-radius:20px;opacity:0;transition:opacity .2s,transform .2s;pointer-events:none;white-space:nowrap;z-index:99}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+@media(prefers-color-scheme:dark){.toast{background:#e8e8e8;color:#111}}
+</style>
+</head>
+<body>
+
+<!-- ADD PAGE -->
+<div class="page active" id="page-add">
+<div class="page-content">
+  <div class="page-header">
+    <h2>Ajopäiväkirja</h2>
+    <p id="add-date-display"></p>
+  </div>
+  <div class="stat-grid">
+    <div class="stat"><div class="stat-lbl">Tässä kuussa</div><div class="stat-val" id="stat-month">0 km</div><div class="stat-sub" id="stat-month-lbl"></div></div>
+    <div class="stat"><div class="stat-lbl">Ajoja yhteensä</div><div class="stat-val" id="stat-total">0</div><div class="stat-sub">kaikki kirjaukset</div></div>
+  </div>
+  <div class="card">
+    <div class="card-title">Uusi ajo</div>
+    <div class="field">
+      <label>Päivämäärä</label>
+      <input type="date" id="f-date">
+    </div>
+    <div class="field">
+      <label>Reitti — pikavalinnat</label>
+      <div class="route-grid">
+        <button class="route-btn" onclick="setRoute('1-2-1','Haaratoimisto → KH → Haaratoimisto')">1-2-1</button>
+        <button class="route-btn" onclick="setRoute('1-3-1','Haaratoimisto → Saarnaus → Haaratoimisto')">1-3-1</button>
+        <button class="route-btn" onclick="setRoute('1-2-3-1','Haaratoimisto → KH → Saarnaus → Haaratoimisto')">1-2-3-1</button>
+        <button class="route-btn" onclick="setRoute('1-3-2-1','Haaratoimisto → Saarnaus → KH → Haaratoimisto')">1-3-2-1</button>
+        <button class="route-btn" onclick="setRoute('1-2','Haaratoimisto → KH')">1-2</button>
+        <button class="route-btn" onclick="setRoute('2-1','KH → Haaratoimisto')">2-1</button>
+        <button class="route-btn" onclick="setRoute('1-3','Haaratoimisto → Saarnaus')">1-3</button>
+        <button class="route-btn" onclick="setRoute('3-1','Saarnaus → Haaratoimisto')">3-1</button>
+      </div>
+      <div class="route-legend">
+        <strong>1</strong> = Haaratoimisto, Puutarhatie 60, Vantaa<br>
+        <strong>2</strong> = Kingdom Hall (Itäkeskus)<br>
+        <strong>3</strong> = Saarnaus (Helsinki)
+      </div>
+    </div>
+    <div class="field">
+      <label>Matka ja tarkoitus</label>
+      <textarea id="f-route" placeholder="Kirjoita reitti tai valitse yllä..."></textarea>
+    </div>
+    <div class="km-row">
+      <div class="field">
+        <label>Lähtölukema (km)</label>
+        <input type="number" id="f-start" placeholder="12450" inputmode="numeric">
+      </div>
+      <div class="field">
+        <label>Päättymislukema (km)</label>
+        <input type="number" id="f-end" placeholder="12510" inputmode="numeric">
+      </div>
+    </div>
+    <div class="km-result" id="km-result" style="display:none">
+      <span class="km-result-lbl">Kilometrejä</span>
+      <span class="km-result-val" id="km-result-val">0 km</span>
+    </div>
+    <button class="btn" onclick="addRide()">Tallenna ajo</button>
+    <button class="btn-outline" onclick="clearForm()">Tyhjennä</button>
+  </div>
+</div>
+</div>
+
+<!-- HISTORY PAGE -->
+<div class="page" id="page-history">
+<div class="page-content">
+  <div class="page-header">
+    <h2>Historia</h2>
+    <p>Kaikki ajot kuukausittain</p>
+  </div>
+  <div class="card">
+    <div class="card-title">Jaa tai vie</div>
+    <select class="export-sel" id="export-month-sel"></select>
+    <button class="share-btn xlsx-btn" onclick="exportMonth()">⬇&nbsp; Lataa Excel (.xlsx)</button>
+    <button class="share-btn wa-btn" onclick="shareText('whatsapp')">💬&nbsp; Jaa WhatsAppissa</button>
+    <button class="share-btn teams-btn" onclick="shareText('teams')">💼&nbsp; Kopioi Teamsia varten</button>
+  </div>
+  <div id="hist-wrap"></div>
+</div>
+</div>
+
+<nav class="nav">
+  <button class="nav-btn active" id="nav-add" onclick="showPage('add')">
+    <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 8v8M8 12h8"/></svg>
+    Lisää ajo
+  </button>
+  <button class="nav-btn" id="nav-history" onclick="showPage('history')">
+    <svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18M8 14h.01M12 14h.01M8 18h.01M12 18h.01"/></svg>
+    Historia
+  </button>
+</nav>
+
+<div class="toast" id="toast"></div>
+
+<script>
+/* ─── DATA ─── */
+let data={rides:[],nid:1};
+function load(){try{const r=localStorage.getItem('carlog2');if(r)data=Object.assign(data,JSON.parse(r));}catch(e){}}
+function save(){try{localStorage.setItem('carlog2',JSON.stringify(data));}catch(e){}}
+load();
+
+function monthKey(d){const dt=d?new Date(d+'T12:00:00'):new Date();return dt.getFullYear()+'-'+String(dt.getMonth()+1).padStart(2,'0');}
+function mLabel(k){const[y,m]=k.split('-');return new Date(+y,+m-1,1).toLocaleDateString('fi-FI',{month:'long',year:'numeric'});}
+function mShort(k){const[y,m]=k.split('-');return new Date(+y,+m-1,1).toLocaleDateString('fi-FI',{month:'long'});}
+function toast(msg){const t=document.getElementById('toast');t.textContent=msg;t.classList.add('show');clearTimeout(t._t);t._t=setTimeout(()=>t.classList.remove('show'),2600);}
+
+/* ─── FORM ─── */
+let selRoute='',selDesc='';
+function setRoute(code,desc){
+  selRoute=code;selDesc=desc;
+  document.getElementById('f-route').value=code+' — '+desc;
+  document.querySelectorAll('.route-btn').forEach(b=>b.className='route-btn'+(b.textContent.trim()===code?' sel':''));
+}
+function clearRoute(){selRoute='';selDesc='';document.querySelectorAll('.route-btn').forEach(b=>b.className='route-btn');}
+['f-start','f-end'].forEach(id=>document.getElementById(id).addEventListener('input',calcKm));
+document.getElementById('f-route').addEventListener('input',()=>{
+  const val=document.getElementById('f-route').value;
+  let found=false;
+  document.querySelectorAll('.route-btn').forEach(b=>{if(val.startsWith(b.textContent.trim())){b.className='route-btn sel';found=true;}else b.className='route-btn';});
+  if(!found){selRoute='';selDesc='';}
+});
+function calcKm(){
+  const s=parseFloat(document.getElementById('f-start').value);
+  const e=parseFloat(document.getElementById('f-end').value);
+  const ok=!isNaN(s)&&!isNaN(e)&&e>s;
+  document.getElementById('km-result').style.display=ok?'flex':'none';
+  if(ok)document.getElementById('km-result-val').textContent=(e-s)+' km';
+}
+function addRide(){
+  const date=document.getElementById('f-date').value;
+  const route=document.getElementById('f-route').value.trim();
+  const s=parseFloat(document.getElementById('f-start').value);
+  const e=parseFloat(document.getElementById('f-end').value);
+  if(!date){toast('Valitse päivämäärä');return;}
+  if(!route){toast('Kirjaa reitti');return;}
+  if(isNaN(s)||isNaN(e)){toast('Kirjaa lukema-arvot');return;}
+  if(e<=s){toast('Päättymislukema pitää olla suurempi');return;}
+  const km=e-s;
+  data.rides.unshift({id:data.nid++,date,route,routeCode:selRoute,routeDesc:selDesc,start:s,end:e,km});
+  save();renderStats();renderHistory();populateExportSelect();
+  document.getElementById('f-start').value='';
+  document.getElementById('f-end').value='';
+  document.getElementById('km-result').style.display='none';
+  toast('Ajo tallennettu — '+km+' km ✓');
+}
+function clearForm(){
+  document.getElementById('f-route').value='';
+  document.getElementById('f-start').value='';
+  document.getElementById('f-end').value='';
+  document.getElementById('km-result').style.display='none';
+  clearRoute();
+}
+function delRide(id){
+  if(!confirm('Poistetaanko tämä ajo?'))return;
+  data.rides=data.rides.filter(r=>r.id!==id);
+  save();renderStats();renderHistory();populateExportSelect();
+}
+
+/* ─── STATS ─── */
+function renderStats(){
+  const mk=monthKey();
+  const km=data.rides.filter(r=>monthKey(r.date)===mk).reduce((s,r)=>s+r.km,0);
+  document.getElementById('stat-month').textContent=km+' km';
+  document.getElementById('stat-month-lbl').textContent=mShort(mk);
+  document.getElementById('stat-total').textContent=data.rides.length;
+  document.getElementById('add-date-display').textContent=new Date().toLocaleDateString('fi-FI',{weekday:'long',day:'numeric',month:'long'});
+}
+
+/* ─── HISTORY ─── */
+function renderHistory(){
+  const wrap=document.getElementById('hist-wrap');
+  if(!data.rides.length){wrap.innerHTML='<div class="empty">Ei ajoja vielä</div>';return;}
+  const byM={};
+  data.rides.forEach(r=>{const m=monthKey(r.date);if(!byM[m])byM[m]=[];byM[m].push(r);});
+  wrap.innerHTML=Object.keys(byM).sort((a,b)=>b.localeCompare(a)).map(m=>{
+    const rides=byM[m],total=rides.reduce((s,r)=>s+r.km,0);
+    return`<div class="month-block">
+      <div class="month-header"><span class="month-name">${mLabel(m)}</span><span class="month-km">${total} km</span></div>
+      <div class="entries">${rides.map(r=>{
+        const d=new Date(r.date+'T12:00:00').toLocaleDateString('fi-FI',{weekday:'short',day:'numeric',month:'numeric'});
+        return`<div class="entry">
+          <div class="entry-left">
+            <div class="entry-date">${d}</div>
+            <div class="entry-route">${r.route}</div>
+            ${r.routeDesc&&r.routeDesc!==r.route?`<div class="entry-desc">${r.routeDesc}</div>`:''}
+          </div>
+          <div style="text-align:right;flex-shrink:0">
+            <div class="entry-km">${r.km} km</div>
+            <button class="del" onclick="delRide(${r.id})">✕</button>
+          </div>
+        </div>`;
+      }).join('')}</div>
+    </div>`;
+  }).join('');
+}
+
+/* ─── EXPORT SELECT ─── */
+function populateExportSelect(){
+  const sel=document.getElementById('export-month-sel');
+  const months=[...new Set(data.rides.map(r=>monthKey(r.date)))].sort((a,b)=>b.localeCompare(a));
+  sel.innerHTML=months.length?months.map(m=>`<option value="${m}">${mLabel(m)}</option>`).join(''):'<option value="">Ei ajoja</option>';
+}
+function getSelRides(){
+  const mk=document.getElementById('export-month-sel').value;
+  if(!mk)return null;
+  return{mk,rides:data.rides.filter(r=>monthKey(r.date)===mk).sort((a,b)=>a.date.localeCompare(b.date))};
+}
+
+/* ─── XLSX EXPORT (pure JS, no library needed) ─── */
+function exportMonth(){
+  const sel=getSelRides();
+  if(!sel||!sel.rides.length){toast('Ei ajoja valitussa kuussa');return;}
+  const{mk,rides}=sel;
+  const totalKm=rides.reduce((s,r)=>s+r.km,0);
+  const monthName=mLabel(mk);
+  const monthShort=mShort(mk);
+
+  // Build CSV with BOM so Excel opens it correctly with Finnish chars
+  const BOM='\uFEFF';
+  const sep=';'; // semicolon — standard for Finnish Excel
+  const lines=[];
+  lines.push('AJOPÄIVÄKIRJA — '+monthName.toUpperCase());
+  lines.push('');
+  lines.push('REITTISELITYKSET:');
+  lines.push('1 = Haaratoimisto'+sep+'Puutarhatie 60'+sep+'Vantaa');
+  lines.push('2 = Kingdom Hall (Itäkeskus)');
+  lines.push('3 = Saarnaus (Helsinki)');
+  lines.push('');
+  lines.push(['Päivämäärä','Viikonpäivä','Kuukausi','Reitti','Reitin selitys','Lähtölukema (km)','Päättymislukema (km)','Kilometrejä'].join(sep));
+  rides.forEach(r=>{
+    const dt=new Date(r.date+'T12:00:00');
+    const wday=dt.toLocaleDateString('fi-FI',{weekday:'long'});
+    const mon=dt.toLocaleDateString('fi-FI',{month:'long',year:'numeric'});
+    const desc=r.routeDesc||r.route;
+    lines.push([r.date,wday,mon,r.route,desc,r.start,r.end,r.km].join(sep));
+  });
+  lines.push(['','','','','','','Yhteensä:',totalKm].join(sep));
+
+  const csv=BOM+lines.join('\n');
+  const blob=new Blob([csv],{type:'text/csv;charset=utf-8'});
+  const url=URL.createObjectURL(blob);
+  const a=document.createElement('a');
+  a.href=url;
+  // Name file by month, .csv opens directly in Excel/Sheets
+  a.download=monthShort+'_ajopaivakirja.csv';
+  document.body.appendChild(a);a.click();document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+  toast('Ladattu: '+monthShort+'_ajopaivakirja.csv');
+}
+
+/* ─── TEXT SHARE ─── */
+function buildText(mk,rides){
+  const total=rides.reduce((s,r)=>s+r.km,0);
+  const lines=[
+    '🚗 Ajopäiväkirja — '+mLabel(mk),
+    '',
+    'Reittiselitykset:',
+    '1 = Haaratoimisto, Puutarhatie 60, Vantaa',
+    '2 = Kingdom Hall (Itäkeskus)',
+    '3 = Saarnaus (Helsinki)',
+    '',
+  ];
+  rides.forEach(r=>{
+    const d=new Date(r.date+'T12:00:00').toLocaleDateString('fi-FI',{weekday:'short',day:'numeric',month:'numeric'});
+    const desc=r.routeDesc&&r.routeDesc!==r.route?' ('+r.routeDesc+')':'';
+    lines.push(d+' | '+r.route+desc+' | '+r.start+'→'+r.end+' | '+r.km+' km');
+  });
+  lines.push('','Yhteensä: '+total+' km');
+  return lines.join('\n');
+}
+function shareText(platform){
+  const sel=getSelRides();
+  if(!sel||!sel.rides.length){toast('Valitse kuukausi ensin');return;}
+  const text=buildText(sel.mk,sel.rides);
+  if(platform==='whatsapp'){
+    window.open('https://wa.me/?text='+encodeURIComponent(text),'_blank');
+  } else {
+    const copy=txt=>{
+      if(navigator.clipboard)return navigator.clipboard.writeText(txt);
+      const ta=document.createElement('textarea');ta.value=txt;ta.style.cssText='position:fixed;opacity:0';
+      document.body.appendChild(ta);ta.select();document.execCommand('copy');document.body.removeChild(ta);
+    };
+    copy(text).then?copy(text).then(()=>toast('Kopioitu — liitä Teamsiin ✓')):toast('Kopioitu — liitä Teamsiin ✓');
+  }
+}
+
+/* ─── NAV ─── */
+function showPage(n){
+  ['add','history'].forEach(p=>{
+    document.getElementById('page-'+p).classList.toggle('active',p===n);
+    document.getElementById('nav-'+p).classList.toggle('active',p===n);
+  });
+  if(n==='history'){renderHistory();populateExportSelect();}
+}
+
+/* ─── INIT ─── */
+document.getElementById('f-date').value=new Date().toISOString().split('T')[0];
+renderStats();
+
+
+/* register service worker */
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', function() {
+    navigator.serviceWorker.register('/ajokirja/sw.js', {scope: '/ajokirja/'})
+      .then(function(reg) { console.log('SW registered', reg.scope); })
+      .catch(function(err) { console.log('SW failed', err); });
+  });
+}
+</script>
+</body>
+</html>
